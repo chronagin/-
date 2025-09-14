@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+  .btn { padding: 4px 8px; font-size: 12px; border: none; border-radius: 4px; cursor: pointer; }
+      <svg class="svg-wrapper" width="520" height="360" viewBox="0 0 520 360">
+        <path d="M60 180 Q200 40 460 180 Q200 320 60 180 Z" fill="#f3f4f6" stroke="#cbd5e1" stroke-width="2" />
+      </svg>
+    </div>
+    <div class="sidebar">
+      <h3>Части глаза</h3>
+      <div id="parts-list"></div>
+      <button class="btn btn-reset" id="reset-btn">Сбросить пазл</button>
+      <div class="message" id="message"></div>
+    </div>
+  </div>
+<audio id="success-sound" src="https://freesound.org/data/previews/276/276020_5121236-lq.mp3" preload="auto"></audio>
+<script>
+const PARTS = [
+  {id: 'cornea', name: 'Роговица', hint: 'Роговица — прозрачная внешняя оболочка глаза, фокусирует свет и защищает внутренние структуры.', target: {x: 300, y: 140}},
+  {id: 'lens', name: 'Хрусталик', hint: 'Хрусталик — прозрачная двояковыпуклая линза внутри глаза, меняет форму для фокусировки.', target: {x: 300, y: 200}},
+  {id: 'iris', name: 'Радужка', hint: 'Радужка — цветная часть глаза, регулирует диаметр зрачка и количество света.', target: {x: 300, y: 170}},
+  {id: 'pupil', name: 'Зрачок', hint: 'Зрачок — отверстие в центре радужки, через которое в глаз попадает свет.', target: {x: 300, y: 170}},
+  {id: 'retina', name: 'Сетчатка', hint: 'Сетчатка — внутренняя оболочка, где свет преобразуется в нервные сигналы.', target: {x: 300, y: 280}},
+  {id: 'nerve', name: 'Зрительный нерв', hint: 'Зрительный нерв передаёт электрические сигналы от сетчатки в мозг.', target: {x: 420, y: 320}},
+];
+
+
+const board = document.getElementById('board');
+const messageEl = document.getElementById('message');
+const partsList = document.getElementById('parts-list');
+const successSound = document.getElementById('success-sound');
+
+
+let pieces = PARTS.map((p,i)=> ({...p, x: 30, y: 30 + i*90, placed:false, attempts:0}));
+let dragging = null;
+let offset = {x:0, y:0};
+
+
+function createSVG(id){
+  const ns = 'http://www.w3.org/2000/svg';
+  let svg = document.createElementNS(ns,'svg');
+  svg.setAttribute('width','72');
+  svg.setAttribute('height','72');
+  switch(id){
+    case 'cornea': svg.innerHTML='<ellipse cx="36" cy="36" rx="30" ry="22" fill="#e6f7ff" stroke="#9fd3ff" stroke-width="2" />'; break;
+    case 'lens': svg.innerHTML='<ellipse cx="36" cy="36" rx="18" ry="12" fill="#fff7e6" stroke="#ffd59e" stroke-width="2" />'; break;
+    case 'iris': svg.innerHTML='<circle cx="36" cy="36" r="20" fill="#7aa2ff" stroke="#3b6fe0" stroke-width="2" />'; break;
+    case 'pupil': svg.innerHTML='<circle cx="36" cy="36" r="10" fill="#000" />'; break;
+    case 'retina': svg.innerHTML='<rect x="6" y="6" width="60" height="40" rx="6" fill="#ffe6f0" stroke="#ffb6d5" stroke-width="1" />'; break;
+    case 'nerve': svg.innerHTML='<path d="M8 50 C24 40, 48 36, 64 32" stroke="#ffb86b" stroke-width="6" fill="none" stroke-linecap="round" />'; break;
+  }
+  return svg;
+}
+
+
+function renderPieces(){
+  board.innerHTML='';
+  const svgBg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svgBg.setAttribute('width','520'); svgBg.setAttribute('height','360');
+  svgBg.innerHTML='<path d="M60 180 Q200 40 460 180 Q200 320 60 180 Z" fill="#f3f4f6" stroke="#cbd5e1" stroke-width="2" />';
+  board.appendChild(svgBg);
+
+
+  pieces.forEach(p=>{
+    let div = document.createElement('div');
+    div.className='piece' + (p.placed ? ' placed' : '');
+    div.style.left=p.x+'px'; div.style.top=p.y+'px';
+    div.appendChild(createSVG(p.id));
+    div.onmousedown=(e)=>startDrag(e,p.id);
+    div.ontouchstart=(e)=>startDrag(e,p.id);
+    board.appendChild(div);
+  });
+}
+
+
+function renderList(){
+  partsList.innerHTML='';
+  pieces.forEach(p=>{
